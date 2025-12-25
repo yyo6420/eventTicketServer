@@ -21,7 +21,7 @@ app.get("/", (request, response) => {
   });
 });
 
-app.post("/user/register", async (request, response) => {
+app.post("/users/register", async (request, response) => {
   try {
     const usersArray = await readItems(USERS_PATH);
 
@@ -92,7 +92,68 @@ app.post("/creator/events", async (request, response) => {
           response.status(201).json({ msg: "success", data: newEvent });
         }
       } else {
-        response.status(404).json({msg: "error", data: "this user not exists"})
+        response
+          .status(404)
+          .json({ msg: "error", data: "this user not exists" });
+      }
+    }
+  } catch (error) {
+    console.log(error);
+    response.status(500).json({ msg: "error" + error.masage, data: null });
+  }
+});
+
+app.post("/users/tickets/buy", async (request, response) => {
+  try {
+    const newSale = {
+      username: request.body.username || "",
+      password: request.body.password || "",
+      eventName: request.body.eventName || "",
+      quantity: request.body.quantity || "",
+    };
+    if (
+      !newSale.username ||
+      !newSale.password ||
+      !newSale.eventName ||
+      !newSale.quantity
+    ) {
+      response.status(422).json({
+        success: false,
+        masage: "you must enter username, password, eventName and quantity",
+      });
+    } else {
+      if (await validateUser(newSale.username, newSale.password)) {
+        const receiptsArray = await readItems(RECEIPTS_PATH);
+        const eventsArray = await readItems(EVENTS_PATH);
+        const isExsists = (event) => event.eventName === newSale.eventName;
+        if (eventsArray.some(isExsists)) {
+          const event = eventsArray.find(
+            (e) => e.eventName === newSale.eventName
+          );
+
+          if (event.ticketsAvailable >= newSale.quantity) {
+            event.ticketsAvailable -= newSale.quantity;
+
+            const newReceipt = {
+              username: newSale.username,
+              eventName: newSale.eventName,
+              ticketsBought: newSale.quantity,
+            };
+
+            receiptsArray.push(newReceipt);
+            await writeItems(receiptsArray, RECEIPTS_PATH);
+            await writeItems(eventsArray, EVENTS_PATH);
+            response.status(201).json({ msg: "success", data: newReceipt });
+          }
+        } else {
+          response
+            .status(404)
+            .json({ msg: "error", data: "this evet is not exists" });
+        }
+      } else {
+        response
+          .status(404)
+          .json({ msg: "error", data: "this user is not exists" });
       }
     }
   } catch (error) {
