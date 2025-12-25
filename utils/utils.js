@@ -21,6 +21,6 @@ export const readItems = async (path) => {
   }
 };
 
-export const writeItems = async (users, path) => {
-  await fs.writeFile(path, JSON.stringify(users, null, 2), "utf8");
+export const writeItems = async (items, path) => {
+  await fs.writeFile(path, JSON.stringify(items, null, 2), "utf8");
 };
