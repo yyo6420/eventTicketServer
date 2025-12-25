@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "eventName": "Yshay Ribo music show",
+    "ticketsAvailable": 500,
+    "createdBy": "yyo6420"
+  },
+  {
+    "eventName": "Akiva Tugeman music show",
+    "ticketsAvailable": 500,
+    "createdBy": "yyo6420"
+  }
+]

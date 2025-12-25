@@ -1,9 +1,9 @@
 import express from "express";
-import { readItems, writeItems } from "./utils/utils.js";
+import { readItems, validateUser, writeItems } from "./utils/utils.js";
 
 const app = express();
 const PORT = process.env.PORT || 3002;
-const USERS_PATH = process.env.USERS_PATH || "./data/users.json";
+export const USERS_PATH = process.env.USERS_PATH || "./data/users.json";
 const EVENTS_PATH = process.env.EVENTS_PATH || "./data/events.json";
 const RECEIPTS_PATH = process.env.RECEIPTS_PATH || "./data/receipts.json";
 
@@ -24,6 +24,7 @@ app.get("/", (request, response) => {
 app.post("/user/register", async (request, response) => {
   try {
     const usersArray = await readItems(USERS_PATH);
+
     const newUser = {
       username: request.body.username || "",
       password: request.body.password || "",
@@ -43,6 +44,55 @@ app.post("/user/register", async (request, response) => {
         usersArray.push(newUser);
         await writeItems(usersArray, USERS_PATH);
         response.status(201).json({ msg: "success", data: newUser });
+      }
+    }
+  } catch (error) {
+    console.log(error);
+    response.status(500).json({ msg: "error" + error.masage, data: null });
+  }
+});
+
+app.post("/creator/events", async (request, response) => {
+  try {
+    const newRequest = {
+      eventName: request.body.eventName || "",
+      ticketsForSale: request.body.ticketsForSale || "",
+      username: request.body.username || "",
+      password: request.body.password || "",
+    };
+    if (
+      !newRequest.eventName ||
+      !newRequest.ticketsForSale ||
+      !newRequest.username ||
+      !newRequest.password
+    ) {
+      response.status(422).json({
+        success: false,
+        masage:
+          "you must enter eventName, ticketsForSale, username and passwod",
+      });
+    } else {
+      if (await validateUser(newRequest.username, newRequest.password)) {
+        const eventsArray = await readItems(EVENTS_PATH);
+
+        const newEvent = {
+          eventName: newRequest.eventName,
+          ticketsAvailable: newRequest.ticketsForSale,
+          createdBy: newRequest.username,
+        };
+
+        const isExsists = (event) => event.eventName === newEvent.eventName;
+        if (eventsArray.some(isExsists)) {
+          response
+            .status(409)
+            .json({ success: false, data: "This event allredy exsits" });
+        } else {
+          eventsArray.push(newEvent);
+          await writeItems(eventsArray, EVENTS_PATH);
+          response.status(201).json({ msg: "success", data: newEvent });
+        }
+      } else {
+        response.status(404).json({msg: "error", data: "this user not exists"})
       }
     }
   } catch (error) {

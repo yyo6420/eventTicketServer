@@ -1,4 +1,5 @@
 import fs from "fs/promises";
+import { USERS_PATH } from "../server.js";
 
 async function fileExists(filePath) {
   try {
@@ -24,3 +25,9 @@ export const readItems = async (path) => {
 export const writeItems = async (items, path) => {
   await fs.writeFile(path, JSON.stringify(items, null, 2), "utf8");
 };
+
+export async function validateUser(username, password) {
+  const users = await readItems(USERS_PATH);
+  const user = users.find(u => u.username === username && u.password === password);
+  return user || null;
+}
